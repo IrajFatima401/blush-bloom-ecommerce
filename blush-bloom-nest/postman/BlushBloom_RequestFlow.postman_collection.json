@@ -1,0 +1,277 @@
+{
+  "info": {
+    "name": "Blush & Bloom - NestJS Request Lifecycle Acceptance Tests",
+    "_postman_id": "a901844b-4b10-4c7b-bf2e-f18c67a33e21",
+    "description": "Comprehensive Postman test collection demonstrating the complete 7-stage Request Lifecycle in NestJS:\n1. LoggerMiddleware (Request-ID & Elapsed timing)\n2. RolesGuard (@Public & @Roles role verification)\n3. LoggingInterceptor (Pre-handler logging)\n4. Pipes (PositiveIdPipe & ValidationPipe with DTOs)\n5. Controller & Service execution\n6. TransformInterceptor (Standardized response wrapper & X-Response-Time)\n7. AllExceptionsFilter (Standardized error JSON response)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Middleware & Interceptor - Public GET All Products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/products?sort=price-asc",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "products"],
+          "query": [
+            {
+              "key": "sort",
+              "value": "price-asc"
+            }
+          ]
+        },
+        "description": "Demonstrates: LoggerMiddleware -> RolesGuard (@Public) -> LoggingInterceptor -> QueryProductsDto -> ProductsController.findAll() -> TransformInterceptor -> LoggerMiddleware finish."
+      }
+    },
+    {
+      "name": "2. Custom Pipe (PositiveIdPipe) - Valid ID 1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/products/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "products", "1"]
+        },
+        "description": "Demonstrates: PositiveIdPipe accepts '1' as positive integer and converts string to number."
+      }
+    },
+    {
+      "name": "3. Custom Pipe (PositiveIdPipe) - Invalid Non-Integer (400 Bad Request)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3000/api/products/not-a-number",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "products", "not-a-number"]
+        },
+        "description": "Demonstrates: PositiveIdPipe rejects 'not-a-number', throws BadRequestException, caught by AllExceptionsFilter."
+      }
+    },
+    {
+      "name": "4. ValidationPipe & DTO - Invalid Email (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"not-a-valid-email\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/newsletter/subscribe",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "newsletter", "subscribe"]
+        },
+        "description": "Demonstrates: ValidationPipe detects invalid email in SubscribeNewsletterDto, returns 400 Bad Request formatted by AllExceptionsFilter."
+      }
+    },
+    {
+      "name": "5. ValidationPipe & DTO - Valid Email (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"student@fast.edu.pk\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/newsletter/subscribe",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "newsletter", "subscribe"]
+        },
+        "description": "Demonstrates: ValidationPipe and Transform trim/lowercase pass DTO to service successfully."
+      }
+    },
+    {
+      "name": "6. RolesGuard - Reject Unauthorized Request (401 Unauthorized)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Unauthorized Velvet Tote\",\n  \"description\": \"Attempting to create product without admin role\",\n  \"categoryId\": \"bags\",\n  \"price\": 1950,\n  \"emoji\": \"👜\",\n  \"color\": \"peach\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/products",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "products"]
+        },
+        "description": "Demonstrates: RolesGuard intercepts POST /api/products, detects missing x-role: admin header, throws UnauthorizedException."
+      }
+    },
+    {
+      "name": "7. RolesGuard - Authorize Admin Request (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-role",
+            "value": "admin"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Vanilla Orchid Candle\",\n  \"description\": \"Handmade scented soy candle in pastel glass jar\",\n  \"categoryId\": \"home-decor\",\n  \"price\": 1450,\n  \"badge\": \"New\",\n  \"emoji\": \"🕯️\",\n  \"color\": \"peach\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/products",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "products"]
+        },
+        "description": "Demonstrates: RolesGuard verifies x-role: admin header, allows request through CreateProductDto to ProductsService.create()."
+      }
+    },
+    {
+      "name": "8. Cart - Add Item with AddToCartDto (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": 1,\n  \"quantity\": 2\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/cart/items",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "cart", "items"]
+        },
+        "description": "Demonstrates: DTO validation for cart items and calculation of totals."
+      }
+    },
+    {
+      "name": "9. Reviews - Create Review with CreateReviewDto (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ayesha Khan\",\n  \"rating\": 5,\n  \"comment\": \"The packaging is gorgeous and the serum feels lovely on the skin!\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/reviews",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "reviews"]
+        },
+        "description": "Demonstrates: CreateReviewDto validates rating is 1-5 and comment is at least 3 characters."
+      }
+    },
+    {
+      "name": "10. Cart - Apply Promo Code from PostgreSQL (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"BLOOM10\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/cart/promo",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "cart", "promo"]
+        },
+        "description": "Looks up active promo code in PostgreSQL promo_codes table and links it to the persistent cart."
+      }
+    },
+    {
+      "name": "11. Orders - Transactional Checkout from Cart (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Ayesha Khan\",\n  \"customerEmail\": \"ayesha@bloom.pk\",\n  \"shippingAddress\": \"House 12, Gulberg III, Lahore\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/api/orders",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "orders"]
+        },
+        "description": "Executes a PostgreSQL ACID transaction via TypeORM DataSource.transaction to save Order + OrderItems and clear the cart."
+      }
+    },
+    {
+      "name": "12. Orders - Admin GET All Orders (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-role",
+            "value": "admin"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:3000/api/orders",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["api", "orders"]
+        },
+        "description": "Protected admin endpoint returning all orders with eager-loaded order_items from PostgreSQL."
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.env
+*.zip
+.git
+.github
+README.md
+blush-bloom-nest/public

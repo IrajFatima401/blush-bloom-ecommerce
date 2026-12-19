@@ -1,0 +1,22 @@
+{
+  "name": "blush-bloom-atelier-react",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lab 11 - Blush & Bloom Botanical Atelier built with React Components, State, Custom Hooks, and Context + useReducer State Management",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:nest": "vite build --outDir ../blush-bloom-nest/public --emptyOutDir",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.3"
+  }
+}
