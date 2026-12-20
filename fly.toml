@@ -1,5 +1,5 @@
 # Fly.io Deployment Configuration for Blush & Bloom Full-Stack Store
-app = 'blush-bloom-atelier'
+app = 'blush-bloom-atelier-241900'
 primary_region = 'sin'
 
 [build]

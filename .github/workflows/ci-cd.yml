@@ -193,7 +193,7 @@ jobs:
         if: ${{ secrets.FLY_API_TOKEN != '' }}
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --remote-only --yes
+        run: flyctl deploy --remote-only --ha=false --yes
 
       - name: Trigger Render Deploy Hook (Optional Alternative)
         if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}

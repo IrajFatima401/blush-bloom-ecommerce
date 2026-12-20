@@ -1,5 +1,10 @@
 # Blush & Bloom — Full-Stack E-Commerce Store (Docker + CI/CD + Cloud Deployment)
 
+**Live Production Deployment (Fly.io + Docker + Fly Postgres):**
+- **Storefront UI:** https://blush-bloom-atelier-241900.fly.dev/
+- **API Healthcheck:** https://blush-bloom-atelier-241900.fly.dev/api/health
+- **Catalog API:** https://blush-bloom-atelier-241900.fly.dev/api/products
+
 **React 18 + Vite ↔ NestJS 10 REST API ↔ TypeORM ↔ PostgreSQL 16**
 
 ---
