@@ -342,12 +342,14 @@ jobs:
           done
           echo "Warning: Render deploy may still be building/warming up. Check Render dashboard logs."
 
-      - name: Setup Flyctl CLI (Optional Alternative)
-        if: ${{ secrets.FLY_API_TOKEN != '' }}
-        uses: superfly/flyctl-actions/setup-flyctl@master
-
       - name: Deploy container to Fly.io (Optional Alternative)
-        if: ${{ secrets.FLY_API_TOKEN != '' }}
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --remote-only --ha=false --yes
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "FLY_API_TOKEN not set; skipping optional Fly.io deployment."
+            exit 0
+          fi
+          curl -fsSL https://fly.io/install.sh | sh
+          export PATH="$HOME/.fly/bin:$PATH"
+          flyctl deploy --remote-only --ha=false --yes
