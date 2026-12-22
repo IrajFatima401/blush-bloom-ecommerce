@@ -283,10 +283,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ============================================================================
-  # Stage 4: Continuous Deployment to Render.com (Primary) / Fly.io (Optional)
+  # Stage 4: Continuous Deployment to Cloud (Back4app / Blitz.cloud / Render)
   # ============================================================================
   deploy-production:
-    name: 4. Deploy Docker Image to Render Cloud
+    name: 4. Deploy Docker Image to Cloud
     runs-on: ubuntu-latest
     needs: docker-build-and-push
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
@@ -295,52 +295,55 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Trigger Render Deploy Hook
+      - name: Trigger Cloud Deploy Webhook (Render / Back4app / Custom)
         env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          LIVE_APP_URL: ${{ secrets.LIVE_APP_URL }}
           RENDER_APP_URL: ${{ secrets.RENDER_APP_URL }}
           IMAGE_REF: ${{ needs.docker-build-and-push.outputs.image_ref }}
         run: |
-          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "Triggering Render deployment hook..."
-            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
-            echo "Render deploy triggered successfully!"
-            echo "### Cloud Deployment Triggered (Render)" >> "$GITHUB_STEP_SUMMARY"
+          HOOK="${DEPLOY_HOOK_URL:-$RENDER_DEPLOY_HOOK_URL}"
+          APP_URL="${LIVE_APP_URL:-$RENDER_APP_URL}"
+          if [ -n "$HOOK" ]; then
+            echo "Triggering cloud deployment webhook..."
+            curl -fsSL -X POST "$HOOK"
+            echo "Cloud deploy triggered successfully!"
+            echo "### Cloud Deployment Triggered" >> "$GITHUB_STEP_SUMMARY"
             echo "- **Docker Image:** \`${IMAGE_REF}:latest\`" >> "$GITHUB_STEP_SUMMARY"
-            if [ -n "$RENDER_APP_URL" ]; then
-              echo "- **Live URL:** ${RENDER_APP_URL}" >> "$GITHUB_STEP_SUMMARY"
+            if [ -n "$APP_URL" ]; then
+              echo "- **Live URL:** ${APP_URL}" >> "$GITHUB_STEP_SUMMARY"
             fi
           else
-            echo "No RENDER_DEPLOY_HOOK_URL secret set."
-            echo "If using Render Blueprint (render.yaml), autoDeployTrigger: checksPass deploys automatically once checks succeed."
-            echo "If using Render 'Existing Image' (GHCR), add RENDER_DEPLOY_HOOK_URL in GitHub Repo -> Settings -> Secrets -> Actions."
+            echo "No DEPLOY_HOOK_URL / RENDER_DEPLOY_HOOK_URL secret set."
+            echo "Back4app Containers & Render Blueprints auto-deploy directly from main."
             {
-              echo "### Render Deployment Status"
-              echo "- **Docker Image Ready:** \`${IMAGE_REF}:latest\`"
-              echo "- **Auto-Deploy via Blueprint:** Enabled (\`autoDeployTrigger: checksPass\` in \`render.yaml\`)"
-              echo "- **Optional Hook:** Add \`RENDER_DEPLOY_HOOK_URL\` secret for direct GHCR image deploys."
+              echo "### Cloud Deployment Ready"
+              echo "- **Published Docker Image:** \`${IMAGE_REF}:latest\`"
+              echo "- **Supported Hosts:** Back4app Containers (GitHub Dockerfile), Blitz.cloud (GHCR image), or Render Blueprint"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Post-Deploy Live Health Check on Render
+      - name: Post-Deploy Live Health Check
         env:
+          LIVE_APP_URL: ${{ secrets.LIVE_APP_URL }}
           RENDER_APP_URL: ${{ secrets.RENDER_APP_URL }}
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -z "$RENDER_APP_URL" ] || [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "Skipping post-deploy health check (set both RENDER_APP_URL and RENDER_DEPLOY_HOOK_URL secrets to enable)."
+          APP_URL="${LIVE_APP_URL:-$RENDER_APP_URL}"
+          if [ -z "$APP_URL" ]; then
+            echo "Skipping live health check (optional: set LIVE_APP_URL or RENDER_APP_URL secret)."
             exit 0
           fi
-          CLEAN_URL="${RENDER_APP_URL%/}"
+          CLEAN_URL="${APP_URL%/}"
           echo "Waiting for ${CLEAN_URL}/api/health to report healthy..."
           for i in $(seq 1 24); do
             if curl -fsS --max-time 10 "${CLEAN_URL}/api/health" | grep -q '"connected"'; then
-              echo "Live Render deployment is healthy and connected to PostgreSQL!"
+              echo "Live cloud deployment is healthy and connected to PostgreSQL!"
               exit 0
             fi
             sleep 10
           done
-          echo "Warning: Render deploy may still be building/warming up. Check Render dashboard logs."
+          echo "Warning: Deployment may still be building/warming up. Check host dashboard logs."
 
       - name: Deploy container to Fly.io (Optional Alternative)
         env:

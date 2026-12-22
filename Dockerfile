@@ -32,7 +32,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -g 1000 -S appgroup && adduser -u 1000 -S appuser -G appgroup
 
 COPY blush-bloom-nest/package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
@@ -48,4 +48,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-3000}/api/health" || exit 1'
 
-CMD ["node", "dist/main.js"]
+CMD ["node", "--max-old-space-size=220", "dist/main.js"]
