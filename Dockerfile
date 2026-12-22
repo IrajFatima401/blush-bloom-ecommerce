@@ -32,16 +32,14 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-RUN addgroup -g 1000 -S appgroup && adduser -u 1000 -S appuser -G appgroup
-
 COPY blush-bloom-nest/package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=backend-builder /app/backend/dist ./dist
 COPY --from=frontend-builder /app/frontend/dist ./public
 
-RUN chown -R appuser:appgroup /app
-USER appuser
+RUN chown -R node:node /app
+USER node
 
 EXPOSE 3000
 
