@@ -1,22 +1,30 @@
-# Render.com Free-Tier Blueprint (Docker Web Service + Managed PostgreSQL)
+# Render.com Free-Tier Blueprint (Docker Web Service + Managed PostgreSQL 16)
+# Both resources share region: singapore for private internal networking & low latency.
 databases:
   - name: blush-bloom-db
     databaseName: blush_bloom
     user: blush_bloom_user
     plan: free
+    region: singapore
+    postgresMajorVersion: '16'
 
 services:
   - type: web
     name: blush-bloom-atelier
     runtime: docker
     dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
     plan: free
+    branch: main
+    # Waits for GitHub Actions CI checks to pass before deploying on push
+    autoDeployTrigger: checksPass
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 3000
+        value: '3000'
       - key: DB_SYNCHRONIZE
         value: 'true'
       - key: DB_SSL
